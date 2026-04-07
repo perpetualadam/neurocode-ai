@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # Frontend - Next.js
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:3001
+      - NEXT_PUBLIC_CONTEXT_ENGINE_URL=http://localhost:8000
+    depends_on:
+      - orchestrator
+    networks:
+      - neurocode-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Backend Orchestrator - Node.js
+  orchestrator:
+    build:
+      context: ./orchestrator
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - NODE_ENV=development
+      - CONTEXT_ENGINE_URL=http://context-engine:8000
+    depends_on:
+      - context-engine
+    networks:
+      - neurocode-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Context Engine - Python/FastAPI
+  context-engine:
+    build:
+      context: ./context-engine
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - ENVIRONMENT=development
+    volumes:
+      - ./context-engine/data:/app/data
+    networks:
+      - neurocode-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  neurocode-network:
+    driver: bridge
+
+volumes:
+  context-engine-data:
+
